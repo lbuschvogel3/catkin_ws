@@ -1,0 +1,2 @@
+- setup-file:
+    local-name: /home/jackhammer/catkin_ws/install/setup.sh

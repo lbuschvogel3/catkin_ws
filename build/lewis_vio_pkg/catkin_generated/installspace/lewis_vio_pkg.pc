@@ -1,0 +1,8 @@
+prefix=/home/jackhammer/catkin_ws/install
+
+Name: lewis_vio_pkg
+Description: Description of lewis_vio_pkg
+Version: 0.0.0
+Cflags: 
+Libs: -L${prefix}/lib 
+Requires: 

@@ -1,0 +1,2 @@
+- setup-file:
+    local-name: /home/jackhammer/catkin_ws/devel/.private/lewis_vio_pkg/setup.sh

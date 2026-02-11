@@ -21,22 +21,19 @@ def odom_cb(msg):
     # --- Extract pose ---
     p = msg.pose.pose.position
     q = msg.pose.pose.orientation
-
+    
     # Camera orientation
     q_cam = [q.x, q.y, q.z, q.w]
-
-    # Convert to rotation matrix (Jetson-compatible)
     R_cam = R.from_quat(q_cam).as_dcm()
-
+    
     # Apply camera->body rotation
     R_body = R_cam_to_body.as_dcm() @ R_cam
-
-    # Convert back to quaternion
     q_body = R.from_dcm(R_body).as_quat()
-
+    
     # --- Publish Pose ---
     pose = PoseStamped()
     pose.header = msg.header
+    pose.header.frame_id = "odom"  # Add frame_id
     pose.pose.position.x = p.x
     pose.pose.position.y = p.y
     pose.pose.position.z = p.z
@@ -45,12 +42,72 @@ def odom_cb(msg):
     pose.pose.orientation.z = q_body[2]
     pose.pose.orientation.w = q_body[3]
     pose_pub.publish(pose)
-
-    # --- Publish Twist ---
+    
+    # --- Publish Twist (ROTATED) ---
     twist = TwistStamped()
     twist.header = msg.header
-    twist.twist = msg.twist.twist
+    twist.header.frame_id = "odom"  # Add frame_id
+    
+    # Rotate linear velocity from camera to body frame
+    v_cam = np.array([
+        msg.twist.twist.linear.x,
+        msg.twist.twist.linear.y,
+        msg.twist.twist.linear.z
+    ])
+    v_body = R_cam_to_body.as_dcm() @ v_cam
+    
+    twist.twist.linear.x = v_body[0]
+    twist.twist.linear.y = v_body[1]
+    twist.twist.linear.z = v_body[2]
+    
+    # Rotate angular velocity from camera to body frame
+    w_cam = np.array([
+        msg.twist.twist.angular.x,
+        msg.twist.twist.angular.y,
+        msg.twist.twist.angular.z
+    ])
+    w_body = R_cam_to_body.as_dcm() @ w_cam
+    
+    twist.twist.angular.x = w_body[0]
+    twist.twist.angular.y = w_body[1]
+    twist.twist.angular.z = w_body[2]
+    
     twist_pub.publish(twist)
+    
+# def odom_cb(msg):
+#     # --- Extract pose ---
+#     p = msg.pose.pose.position
+#     q = msg.pose.pose.orientation
+
+#     # Camera orientation
+#     q_cam = [q.x, q.y, q.z, q.w]
+
+#     # Convert to rotation matrix (Jetson-compatible)
+#     R_cam = R.from_quat(q_cam).as_dcm()
+
+#     # Apply camera->body rotation
+#     R_body = R_cam_to_body.as_dcm() @ R_cam
+
+#     # Convert back to quaternion
+#     q_body = R.from_dcm(R_body).as_quat()
+
+#     # --- Publish Pose ---
+#     pose = PoseStamped()
+#     pose.header = msg.header
+#     pose.pose.position.x = p.x
+#     pose.pose.position.y = p.y
+#     pose.pose.position.z = p.z
+#     pose.pose.orientation.x = q_body[0]
+#     pose.pose.orientation.y = q_body[1]
+#     pose.pose.orientation.z = q_body[2]
+#     pose.pose.orientation.w = q_body[3]
+#     pose_pub.publish(pose)
+
+#     # --- Publish Twist ---
+#     twist = TwistStamped()
+#     twist.header = msg.header
+#     twist.twist = msg.twist.twist
+#     twist_pub.publish(twist)
 
 if __name__ == "__main__":
     rospy.init_node("vio_node")
